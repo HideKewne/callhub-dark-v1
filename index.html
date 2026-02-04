@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CallHub - Multi-Account Toggle Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #06b6d4;
+            --primary-glow: rgba(6, 182, 212, 0.5);
+            --secondary: #a855f7;
+            --secondary-glow: rgba(168, 85, 247, 0.5);
+            --success: #22c55e;
+            --success-glow: rgba(34, 197, 94, 0.4);
+            --danger: #ef4444;
+            --bg-dark: #0a0a0f;
+            --bg-dark-2: #1a1a2e;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.4);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-dark-2) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        /* Background Blobs */
+        .bg-blobs {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.5;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .blob-1 {
+            width: 600px;
+            height: 600px;
+            background: var(--primary-glow);
+            top: -200px;
+            left: -150px;
+        }
+
+        .blob-2 {
+            width: 500px;
+            height: 500px;
+            background: var(--secondary-glow);
+            top: 50%;
+            right: -200px;
+            animation-delay: -5s;
+        }
+
+        .blob-3 {
+            width: 400px;
+            height: 400px;
+            background: var(--primary-glow);
+            bottom: -100px;
+            left: 30%;
+            animation-delay: -10s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(20px, -20px) scale(1.05); }
+            50% { transform: translate(-10px, 10px) scale(0.95); }
+            75% { transform: translate(-20px, -10px) scale(1.02); }
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 30px var(--primary-glow);
+        }
+
+        .logo-icon svg {
+            width: 28px;
+            height: 28px;
+            fill: white;
+        }
+
+        .logo-text {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 50px;
+            transition: all 0.3s ease;
+        }
+
+        .status-badge.offline {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--success-glow);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-badge.offline .status-dot {
+            background: var(--danger);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+        }
+
+        .status-text {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--success);
+        }
+
+        .status-badge.offline .status-text {
+            color: var(--danger);
+        }
+
+        /* Master Toggle Section */
+        .master-section {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .master-title {
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .master-toggle-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .master-toggle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+            border: 3px solid var(--card-border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .master-toggle::before {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .master-toggle.active::before {
+            opacity: 1;
+        }
+
+        .master-toggle.active {
+            border-color: transparent;
+            box-shadow: 0 0 60px var(--primary-glow), 0 0 100px var(--secondary-glow);
+            transform: scale(1.05);
+        }
+
+        .master-toggle svg {
+            width: 60px;
+            height: 60px;
+            fill: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .master-toggle.active svg {
+            fill: white;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.5));
+        }
+
+        .master-toggle-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .master-toggle.active .master-toggle-text {
+            color: white;
+        }
+
+        .master-status {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .master-status.active {
+            color: var(--success);
+            text-shadow: 0 0 20px var(--success-glow);
+        }
+
+        /* Accounts Grid */
+        .accounts-section {
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .accounts-count {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .accounts-count span {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .accounts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .account-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 24px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .account-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .account-card.active::before {
+            opacity: 1;
+        }
+
+        .account-card.active {
+            border-color: rgba(6, 182, 212, 0.3);
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.1);
+        }
+
+        .account-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .account-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .account-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .account-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .account-card.active .account-status-dot {
+            background: var(--success);
+            box-shadow: 0 0 10px var(--success-glow);
+        }
+
+        .account-status-text {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .account-card.active .account-status-text {
+            color: var(--success);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            width: 100%;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 22px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+            border: 1px solid var(--card-border);
+        }
+
+        .toggle-switch::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 36px;
+            height: 36px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-color: transparent;
+        }
+
+        .toggle-switch.active::before {
+            left: calc(100% - 40px);
+            background: white;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        .toggle-label {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-label.off {
+            right: 16px;
+            color: var(--text-muted);
+        }
+
+        .toggle-label.on {
+            left: 16px;
+            color: white;
+            opacity: 0;
+        }
+
+        .toggle-switch.active .toggle-label.off {
+            opacity: 0;
+        }
+
+        .toggle-switch.active .toggle-label.on {
+            opacity: 1;
+        }
+
+        /* Stats Panel */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .master-toggle {
+                width: 160px;
+                height: 160px;
+            }
+
+            .master-toggle svg {
+                width: 48px;
+                height: 48px;
+            }
+
+            .accounts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Blobs -->
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/>
+                    </svg>
+                </div>
+                <span class="logo-text">CallHub</span>
+            </div>
+            <div class="status-badge" id="globalStatus">
+                <div class="status-dot"></div>
+                <span class="status-text">Available for Calls</span>
+            </div>
+        </header>
+
+        <!-- Master Toggle Section -->
+        <section class="master-section">
+            <div class="master-title">Master Control</div>
+            <div class="master-toggle-wrapper">
+                <div class="master-toggle active" id="masterToggle">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/>
+                    </svg>
+                    <span class="master-toggle-text">Toggle All</span>
+                </div>
+                <div class="master-status active" id="masterStatus">ALL ONLINE</div>
+            </div>
+        </section>
+
+        <!-- Accounts Section -->
+        <section class="accounts-section">
+            <div class="section-header">
+                <h2 class="section-title">Connected Accounts</h2>
+                <span class="accounts-count"><span id="activeCount">5</span>/5 Active</span>
+            </div>
+            <div class="accounts-grid" id="accountsGrid">
+                <!-- Account cards will be generated by JS -->
+            </div>
+        </section>
+
+        <!-- Stats Panel -->
+        <section class="stats-panel">
+            <div class="stat-card">
+                <div class="stat-value" id="statActive">5</div>
+                <div class="stat-label">Active Accounts</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statStatus">Ready</div>
+                <div class="stat-label">System Status</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statUptime">100%</div>
+                <div class="stat-label">Uptime Today</div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Account data
+        const accounts = [
+            { id: 1, name: 'Account 1', active: true },
+            { id: 2, name: 'Account 2', active: true },
+            { id: 3, name: 'Account 3', active: true },
+            { id: 4, name: 'Account 4', active: true },
+            { id: 5, name: 'Account 5', active: true }
+        ];
+
+        // DOM elements
+        const accountsGrid = document.getElementById('accountsGrid');
+        const masterToggle = document.getElementById('masterToggle');
+        const masterStatus = document.getElementById('masterStatus');
+        const globalStatus = document.getElementById('globalStatus');
+        const activeCount = document.getElementById('activeCount');
+        const statActive = document.getElementById('statActive');
+        const statStatus = document.getElementById('statStatus');
+
+        // Render account cards
+        function renderAccounts() {
+            accountsGrid.innerHTML = accounts.map(account => `
+                <div class="account-card ${account.active ? 'active' : ''}" data-id="${account.id}">
+                    <div class="account-header">
+                        <span class="account-name">${account.name}</span>
+                        <div class="account-status">
+                            <div class="account-status-dot"></div>
+                            <span class="account-status-text">${account.active ? 'Online' : 'Offline'}</span>
+                        </div>
+                    </div>
+                    <div class="toggle-switch ${account.active ? 'active' : ''}" data-id="${account.id}">
+                        <span class="toggle-label on">ON</span>
+                        <span class="toggle-label off">OFF</span>
+                    </div>
+                </div>
+            `).join('');
+
+            // Add click listeners to toggle switches
+            document.querySelectorAll('.toggle-switch').forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    const id = parseInt(toggle.dataset.id);
+                    toggleAccount(id);
+                });
+            });
+        }
+
+        // Toggle individual account
+        function toggleAccount(id) {
+            const account = accounts.find(a => a.id === id);
+            account.active = !account.active;
+            updateUI();
+        }
+
+        // Toggle all accounts
+        function toggleAll() {
+            const anyActive = accounts.some(a => a.active);
+            accounts.forEach(a => a.active = !anyActive);
+            updateUI();
+        }
+
+        // Update UI state
+        function updateUI() {
+            const activeAccounts = accounts.filter(a => a.active).length;
+            const allActive = activeAccounts === accounts.length;
+            const noneActive = activeAccounts === 0;
+
+            // Update master toggle
+            masterToggle.classList.toggle('active', !noneActive);
+            masterStatus.classList.toggle('active', !noneActive);
+            masterStatus.textContent = noneActive ? 'ALL OFFLINE' : (allActive ? 'ALL ONLINE' : `${activeAccounts} ONLINE`);
+
+            // Update global status
+            globalStatus.classList.toggle('offline', noneActive);
+            globalStatus.querySelector('.status-text').textContent = noneActive ? 'Not Available' : 'Available for Calls';
+
+            // Update counts
+            activeCount.textContent = activeAccounts;
+            statActive.textContent = activeAccounts;
+            statStatus.textContent = noneActive ? 'Standby' : 'Ready';
+
+            // Re-render accounts
+            renderAccounts();
+        }
+
+        // Initialize
+        masterToggle.addEventListener('click', toggleAll);
+        renderAccounts();
+    </script>
+</body>
+</html>
